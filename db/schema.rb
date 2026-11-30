@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_11_30_090000) do
+ActiveRecord::Schema[7.1].define(version: 2026_11_30_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -222,6 +222,20 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_30_090000) do
     t.datetime "updated_at", null: false
     t.boolean "active", default: true, null: false
     t.index ["account_id"], name: "index_automation_rules_on_account_id"
+  end
+
+  create_table "bot_business_events", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "conversation_id", null: false
+    t.bigint "message_id", null: false
+    t.string "kind", null: false
+    t.string "source", null: false
+    t.bigint "user_message_id"
+    t.bigint "offer_message_id"
+    t.string "reason"
+    t.datetime "occurred_at", null: false
+    t.index ["account_id", "conversation_id", "kind"], name: "index_bot_business_events_on_account_conversation_kind"
+    t.index ["message_id", "kind"], name: "index_bot_business_events_on_message_id_and_kind", unique: true
   end
 
   create_table "bot_conversation_outcomes", force: :cascade do |t|
@@ -1290,6 +1304,9 @@ ActiveRecord::Schema[7.1].define(version: 2026_11_30_090000) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "bot_business_events", "accounts", on_delete: :cascade
+  add_foreign_key "bot_business_events", "conversations", on_delete: :cascade
+  add_foreign_key "bot_business_events", "messages", on_delete: :cascade
   add_foreign_key "bot_conversation_outcomes", "accounts"
   add_foreign_key "bot_conversation_outcomes", "conversations"
   add_foreign_key "bot_safety_changes", "accounts"

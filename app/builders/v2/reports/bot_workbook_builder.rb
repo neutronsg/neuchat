@@ -13,6 +13,7 @@ class V2::Reports::BotWorkbookBuilder
     @timezone = BotUsageReportClient.timezone(params)
     @from, @to = BotUsageReportClient.period(params)
     @params = { from: @from.to_i, to: @to.to_i, timezone: @timezone }
+    @escalation_metric = params[:escalation_metric]
   end
 
   def filename
@@ -66,9 +67,9 @@ class V2::Reports::BotWorkbookBuilder
   end
 
   def load_data
-    builder = V2::Reports::BotOutcomesBuilder.new(@account, @params)
-    @report = builder.build
-    @rows = builder.export_rows
+    @outcome_builder = V2::Reports::BotOutcomesBuilder.new(@account, @params.merge(escalation_metric: @escalation_metric))
+    @report = @outcome_builder.build
+    @rows = @outcome_builder.export_rows
     @metrics = V2::Reports::BotMetricsBuilder.new(@account, since: @from.to_i.to_s, until: @to.to_i.to_s,
                                                             conversation_limit: V2::Reports::BotMetricsBuilder::OCA_CONVERSATION_LIMIT).metrics
     @usage = fetch_usage
@@ -83,7 +84,14 @@ class V2::Reports::BotWorkbookBuilder
   end
 
   def summary_sheet
-    table('Summary', %w[Metric Value], summary_rows + pricing_rows + notes, widths: [42, 100])
+    table('Summary', %w[Metric Value], summary_rows + event_coverage_rows + pricing_rows + notes, widths: [42, 100])
+  end
+
+  def event_coverage_rows
+    return [] unless @report[:escalation_metric]
+
+    [['Escalation metric', @report[:escalation_metric]],
+     ['Conversations with observed event metadata', @report[:event_tracked_conversation_count]]]
   end
 
   def summary_rows
@@ -135,8 +143,9 @@ class V2::Reports::BotWorkbookBuilder
 
   def conversation_sheet
     rows = @rows.map do |row|
-      [row.conversation.display_id, local_time(row.created_at), row.categories.join('; '), local_time(row.escalated_at),
-       row.escalations.pluck('reason').uniq.join('; '), row.escalations.last&.fetch('destination', nil),
+      escalations = @outcome_builder.escalations_for(row)
+      [row.conversation.display_id, local_time(row.created_at), row.categories.join('; '), local_time(@outcome_builder.escalated_at_for(row)),
+       escalations.pluck('reason').uniq.join('; '), escalations.last&.fetch('destination', nil),
        local_time(row.closed_at), row.closed_at.present? && row.all_solved, row.enquiries.length]
     end
     table('Conversations', %w[Conversation First_handled_at Categories Escalated_at Reasons Destination Closed_at Solved_and_closed Enquiries], rows)
@@ -144,7 +153,7 @@ class V2::Reports::BotWorkbookBuilder
 
   def escalation_sheet
     rows = @rows.flat_map do |row|
-      row.escalations.map do |event|
+      @outcome_builder.escalations_for(row).map do |event|
         [row.conversation.display_id, local_time(event['at']), event['reason'], event['destination'], event['consentMessageId'],
          event['message_id'], row.categories.join('; '), row.closed_at.present? && row.all_solved]
       end

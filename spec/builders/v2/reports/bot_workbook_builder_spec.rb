@@ -54,6 +54,16 @@ RSpec.describe V2::Reports::BotWorkbookBuilder do
     expect(files.values.sum { |xml| xml.remove_namespaces!.xpath('//f').size }).to eq(0)
   end
 
+  it 'uses the explicitly selected event metric for both summary and escalation rows' do
+    params[:escalation_metric] = 'events_v1'
+    BotConversationOutcome.create!(account: account, conversation: create(:conversation, account: account), created_at: from,
+                                   escalated_at: from, escalations: [{ 'at' => from.iso8601, 'destination' => 'company_admin' }])
+    files = workbook
+    summary = rows(files['xl/worksheets/sheet1.xml']).to_h
+    expect(summary.values_at('Escalation metric', 'Escalation rate (%)')).to eq(%w[events_v1 0.0])
+    expect(rows(files['xl/worksheets/sheet7.xml']).size).to eq(1)
+  end
+
   it 'shows missing safety as unavailable, without removing other sheets' do
     allow(BotSafetyClient).to receive(:fetch).and_raise(IOError)
     files = workbook

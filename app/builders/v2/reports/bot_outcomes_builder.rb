@@ -8,6 +8,10 @@ class V2::Reports::BotOutcomesBuilder
     raise ArgumentError, 'Invalid reporting period' unless @to > @from
 
     @params = params
+    metric = params[:escalation_metric].presence || 'legacy'
+    raise ArgumentError, 'Invalid escalation metric' unless %w[legacy events_v1].include?(metric)
+
+    @event_escalations = V2::Reports::BotEventEscalations.new(account, scope) if metric == 'events_v1'
   end
 
   def build
@@ -35,11 +39,25 @@ class V2::Reports::BotOutcomesBuilder
     end
   end
 
+  def escalations_for(row)
+    @event_escalations ? @event_escalations.entries.fetch(row.conversation_id, []) : row.escalations
+  end
+
+  def escalated_at_for(row)
+    return row.escalated_at unless @event_escalations
+
+    at = escalations_for(row).first&.fetch('at')
+    Time.iso8601(at) if at
+  end
+
   private
 
   def summary(rows)
-    { conversation_count: rows.size, resolution_rate: percentage(rows.count { |r| solved?(r) }, rows.size),
-      escalation_rate: percentage(rows.count(&:escalated_at), rows.size) }
+    metrics = { conversation_count: rows.size, resolution_rate: percentage(rows.count { |r| solved?(r) }, rows.size),
+                escalation_rate: percentage(rows.count { |r| escalated_at_for(r) }, rows.size) }
+    return metrics unless @event_escalations
+
+    metrics.merge(escalation_metric: 'events_v1', event_tracked_conversation_count: @event_escalations.tracked_count)
   end
 
   def days(rows)
@@ -49,13 +67,13 @@ class V2::Reports::BotOutcomesBuilder
 
     range.map do |day|
       cohort = groups.fetch(day, [])
-      { day: day.iso8601, conversations: cohort.size, resolutions: cohort.count { |r| solved?(r) }, escalations: cohort.count(&:escalated_at) }
+      { day: day.iso8601, conversations: cohort.size, resolutions: cohort.count { |r| solved?(r) }, escalations: cohort.count { |r| escalated_at_for(r) } }
     end
   end
 
   def details(rows)
-    selected = rows.select(&:escalated_at).sort_by(&:escalated_at).reverse
-    selected.select! { |r| r.escalations.any? { |e| e['reason'] == @params[:reason] } } if @params[:reason].present?
+    selected = rows.select { |r| escalated_at_for(r) }.sort_by { |r| escalated_at_for(r) }.reverse
+    selected.select! { |r| escalations_for(r).any? { |e| e['reason'] == @params[:reason] } } if @params[:reason].present?
     page = [@params[:page].to_i, 1].max
     { detail_total: selected.size, page: page, details: selected.slice((page - 1) * 25, 25).to_a.map { |r| detail(r) } }
   end
@@ -73,14 +91,15 @@ class V2::Reports::BotOutcomesBuilder
   end
 
   def detail(row)
-    { conversation_id: row.conversation.display_id, escalated_at: row.escalated_at, categories: row.categories,
-      reasons: row.escalations.pluck('reason').uniq, destination: row.escalations.last&.fetch('destination'), all_solved: solved?(row) }
+    escalations = escalations_for(row)
+    { conversation_id: row.conversation.display_id, escalated_at: escalated_at_for(row), categories: row.categories,
+      reasons: escalations.pluck('reason').uniq, destination: escalations.last&.fetch('destination'), all_solved: solved?(row) }
   end
 
   def csv_row(row)
     data = detail(row)
     [data[:conversation_id], row.created_at.in_time_zone(@timezone).iso8601, data[:categories].join('; '),
-     row.escalated_at&.in_time_zone(@timezone)&.iso8601,
+     data[:escalated_at]&.in_time_zone(@timezone)&.iso8601,
      data[:reasons].join('; '), data[:destination], row.closed_at&.in_time_zone(@timezone)&.iso8601, data[:all_solved]]
   end
 

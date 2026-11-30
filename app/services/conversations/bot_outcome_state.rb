@@ -22,11 +22,12 @@ class Conversations::BotOutcomeState
     attrs = message.content_attributes
     return unless authenticated?(message, attrs)
 
-    apply_reply(message, attrs, state)
+    trigger = current_trigger(attrs)
+    apply_reply(message, attrs, state, trigger)
+    Conversations::BotBusinessActivity.new(@conversation).record(message, trigger)
   end
 
-  def apply_reply(message, attrs, state)
-    trigger = current_trigger(attrs)
+  def apply_reply(message, attrs, state, trigger)
     return unless trigger
 
     state ||= @conversation.build_bot_conversation_outcome(account_id: @conversation.account_id)
