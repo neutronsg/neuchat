@@ -28,7 +28,9 @@ class Api::V1::Accounts::CsatSurveyResponsesController < Api::V1::Accounts::Base
   private
 
   def set_total_sent_messages_count
-    @csat_messages = Current.account.messages.input_csat
+    messages = Current.account.messages
+    bot_prompts = Current.account.conversations.where.not(bot_csat_message_id: nil).select(:bot_csat_message_id)
+    @csat_messages = messages.input_csat.or(messages.where(id: bot_prompts))
     @csat_messages = @csat_messages.where(created_at: range) if range.present?
     @total_sent_messages_count = @csat_messages.count
   end

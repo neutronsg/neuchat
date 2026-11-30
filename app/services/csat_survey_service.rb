@@ -28,7 +28,7 @@ class CsatSurveyService
   end
 
   def csat_already_sent?
-    conversation.messages.where(content_type: :input_csat).present?
+    conversation.bot_csat_message_id.present? || conversation.messages.exists?(content_type: :input_csat)
   end
 
   def within_messaging_window?

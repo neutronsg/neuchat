@@ -148,6 +148,9 @@ en:
     attachment: 'Attachment'
     no_content: 'No content'
   conversations:
+    bot_csat:
+      question: "Thank you for chatting with us! How would you rate your experience today? Please reply with a number from 1 (very poor) to 5 (excellent)."
+      low_rating: "Thank you for your feedback. What could we do better?"
     oca_bot_idle_notice: "We have not heard from you for a while, so this conversation will now end automatically. No action is needed. If you still need help, describe your issue and what you have tried when starting a new chat. Your previous messages are retained, but the new chat will not automatically refer to them."
     captain:
       handoff: 'Transferring to another agent for further assistance.'

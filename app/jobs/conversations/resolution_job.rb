@@ -6,7 +6,7 @@ class Conversations::ResolutionJob < ApplicationJob
     resolvable_conversations = conversation_scope(account).limit(Limits::BULK_ACTIONS_LIMIT)
     resolvable_conversations.each do |conversation|
       conversation.with_lock do
-        next if Conversations::BotIdleState.managed?(conversation)
+        next if conversation.bot_csat_deadline_at || Conversations::BotIdleState.managed?(conversation)
         next unless legacy_scope(account).exists?(id: conversation.id)
 
         # send message from bot that conversation has been resolved
@@ -27,7 +27,7 @@ class Conversations::ResolutionJob < ApplicationJob
     # Exclude before applying the batch limit, so bot conversations cannot starve human work.
     managed_conversations = account.conversations.pending.where(inbox_id: managed_inboxes.map(&:id)).select(:id)
     local_waits = account.conversations.pending.where.not(bot_idle_deadline_at: nil).select(:id)
-    legacy_scope(account).where.not(id: managed_conversations).where.not(id: local_waits)
+    legacy_scope(account).where(bot_csat_deadline_at: nil).where.not(id: managed_conversations).where.not(id: local_waits)
   end
 
   def legacy_scope(account)

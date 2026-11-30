@@ -19,6 +19,12 @@ class Conversations::BotIdleResolutionJob < ApplicationJob
         next
       end
 
+      csat = Conversations::BotCsat.new(conversation)
+      if csat.enabled? && conversation.can_reply? && !conversation.contact.blocked?
+        csat.finish(conversation.inbox.agent_bot_inbox.agent_bot)
+        next
+      end
+
       create_notice(conversation)
       # Notification creation and state transition commit together. Delivery remains asynchronous.
       conversation.update!(status: :resolved)

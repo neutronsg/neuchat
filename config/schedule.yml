@@ -13,6 +13,11 @@ trigger_scheduled_items_job:
   class: 'TriggerScheduledItemsJob'
   queue: scheduled_jobs
 
+bot_csat_resolution_job:
+  cron: '*/1 * * * *'
+  class: 'Conversations::BotCsatResolutionJob'
+  queue: low
+
 # executed At every minute..
 trigger_imap_email_inboxes_job:
   cron: '*/1 * * * *'

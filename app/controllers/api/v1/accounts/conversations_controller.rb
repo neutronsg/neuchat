@@ -77,6 +77,11 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
 
   def toggle_status
     # FIXME: move this logic into a service object
+    if params[:status] == 'resolved' && Current.user.is_a?(AgentBot)
+      @bot_close_result = Conversations::BotCsat.new(@conversation).finish_from_bot(Current.user, params[:bot_trigger_message_id])
+      return @status = true if @bot_close_result
+    end
+
     if pending_to_open_by_bot?
       @conversation.bot_handoff!
     elsif params[:status].present?

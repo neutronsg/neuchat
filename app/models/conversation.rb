@@ -136,7 +136,7 @@ class Conversation < ApplicationRecord
 
     # The caller may hold an older instance from before the latest bot reply.
     # Force these columns into the status/pause update even when locally nil.
-    Conversations::BotIdleState::EMPTY_STATE.each_key do |attribute|
+    (Conversations::BotIdleState::EMPTY_STATE.keys + [:bot_csat_deadline_at]).each do |attribute|
       attribute_will_change!(attribute)
       self[attribute] = nil
     end

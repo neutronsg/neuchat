@@ -155,7 +155,8 @@ class Message < ApplicationRecord
 
   def update_bot_idle_state
     Conversations::BotIdleState.new(conversation).on_message(self)
-    Conversations::BotOutcomeState.new(conversation).on_message(self)
+    Conversations::BotCsat.new(conversation).on_message(self, human_response: human_response?)
+    Conversations::BotOutcomeState.new(conversation).on_message(self) unless bot_csat_response?
   end
 
   def record_bot_idle_capability
@@ -317,7 +318,7 @@ class Message < ApplicationRecord
       )
       conversation.update(waiting_since: nil)
     end
-    conversation.update(waiting_since: created_at) if incoming? && conversation.waiting_since.blank?
+    conversation.update(waiting_since: created_at) if incoming? && !bot_csat_response? && conversation.waiting_since.blank?
   end
 
   def human_response?
@@ -355,8 +356,12 @@ class Message < ApplicationRecord
     attachments.blank? ? ::SendReplyJob.perform_later(id) : ::SendReplyJob.set(wait: 2.seconds).perform_later(id)
   end
 
+  def bot_csat_response?
+    content_attributes['bot_csat'] == 'response'
+  end
+
   def reopen_conversation
-    return if conversation.muted?
+    return if conversation.muted? || bot_csat_response?
     return unless incoming?
 
     conversation.open! if conversation.snoozed?
