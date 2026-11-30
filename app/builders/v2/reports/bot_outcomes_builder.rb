@@ -8,7 +8,8 @@ class V2::Reports::BotOutcomesBuilder
     raise ArgumentError, 'Invalid reporting period' unless @to > @from
 
     @params = params
-    metric = params[:escalation_metric].presence || 'legacy'
+    default_metric = ENV['OCA_BOT_DEFAULT_ESCALATION_METRIC'] == 'events_v1' ? 'events_v1' : 'legacy'
+    metric = params[:escalation_metric].presence || default_metric
     raise ArgumentError, 'Invalid escalation metric' unless %w[legacy events_v1].include?(metric)
 
     @event_escalations = V2::Reports::BotEventEscalations.new(account, scope) if metric == 'events_v1'

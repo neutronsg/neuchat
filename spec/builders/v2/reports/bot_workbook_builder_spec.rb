@@ -64,6 +64,19 @@ RSpec.describe V2::Reports::BotWorkbookBuilder do
     expect(rows(files['xl/worksheets/sheet7.xml']).size).to eq(1)
   end
 
+  it 'uses the configured default when an export omits the metric' do
+    BotConversationOutcome.create!(account: account, conversation: create(:conversation, account: account), created_at: from,
+                                   escalated_at: from, escalations: [{ 'at' => from.iso8601, 'destination' => 'hr' }])
+    ClimateControl.modify OCA_BOT_DEFAULT_ESCALATION_METRIC: 'events_v1' do
+      files = workbook
+      expect(rows(files['xl/worksheets/sheet1.xml']).to_h['Escalation metric']).to eq('events_v1')
+      expect(rows(files['xl/worksheets/sheet7.xml']).size).to eq(1)
+
+      params[:escalation_metric] = 'legacy'
+      expect(rows(workbook['xl/worksheets/sheet7.xml']).size).to eq(2)
+    end
+  end
+
   it 'shows missing safety as unavailable, without removing other sheets' do
     allow(BotSafetyClient).to receive(:fetch).and_raise(IOError)
     files = workbook

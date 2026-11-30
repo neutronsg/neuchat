@@ -19,6 +19,22 @@ RSpec.describe V2::Reports::BotOutcomesBuilder do
     expect(data[:detail_total]).to eq(1)
   end
 
+  it 'applies the configured default to the overview and CSV, with an explicit legacy override' do
+    outcome = state(escalated_at: Time.current, escalations: [{ 'reason' => 'requires_other_person', 'destination' => 'hr' }])
+    ClimateControl.modify OCA_BOT_DEFAULT_ESCALATION_METRIC: 'events_v1' do
+      builder = described_class.new(account, params)
+      expect(builder.build.values_at(:escalation_metric, :escalation_rate)).to eq(['events_v1', 0.0])
+      expect(CSV.parse(builder.csv, headers: true).first['escalated_at']).to be_nil
+
+      legacy = described_class.new(account, params.merge(escalation_metric: 'legacy'))
+      expect(legacy.build[:details].pluck(:conversation_id)).to eq([outcome.conversation.display_id])
+      expect(CSV.parse(legacy.csv, headers: true).first['escalated_at']).to be_present
+    end
+    ClimateControl.modify OCA_BOT_DEFAULT_ESCALATION_METRIC: nil do
+      expect(described_class.new(account, params).build[:escalation_rate]).to eq(100.0)
+    end
+  end
+
   it 'does not count solved but open, closed but unresolved, or out-of-period records as resolutions' do
     state(all_solved: true)
     state(closed_at: Time.current)
