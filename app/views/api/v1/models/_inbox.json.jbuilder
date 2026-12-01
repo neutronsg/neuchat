@@ -9,6 +9,10 @@ json.working_hours_enabled resource.working_hours_enabled
 json.enable_email_collect resource.enable_email_collect
 json.csat_survey_enabled resource.csat_survey_enabled
 json.csat_config resource.csat_config
+json.in_chat_csat_available resource.in_chat_csat_available?
+if resource.in_chat_csat_available?
+  json.default_in_chat_csat_question I18n.t('conversations.bot_csat.question', locale: :en)
+end
 json.enable_auto_assignment resource.enable_auto_assignment
 json.auto_assignment_config resource.auto_assignment_config
 json.out_of_office_message resource.out_of_office_message

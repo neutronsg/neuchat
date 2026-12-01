@@ -18,13 +18,23 @@ class Inboxes extends CacheEnabledApiClient {
     const records = await this.dataManager.get({
       modelName: this.cacheModelName,
     });
-    return records.every(
-      inbox =>
-        inbox.channel_type !== 'Channel::Whatsapp' ||
+    return records.every(inbox => {
+      const isWhatsApp = inbox.channel_type === 'Channel::Whatsapp';
+      const csatCapableChannel =
+        isWhatsApp || inbox.channel_type === 'Channel::WebWidget';
+      if (
+        csatCapableChannel &&
+        typeof inbox.in_chat_csat_available !== 'boolean'
+      )
+        return false;
+
+      return (
+        !isWhatsApp ||
         (typeof inbox.image_messages_enabled === 'boolean' &&
           typeof inbox.image_unavailable_message === 'string' &&
           typeof inbox.default_image_unavailable_message === 'string')
-    );
+      );
+    });
   }
 
   getCampaigns(inboxId) {

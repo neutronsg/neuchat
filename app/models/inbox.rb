@@ -52,6 +52,7 @@ class Inbox < ApplicationRecord
   validates :out_of_office_message, length: { maximum: Limits::OUT_OF_OFFICE_MESSAGE_MAX_LENGTH }
   validates :greeting_message, length: { maximum: Limits::GREETING_MESSAGE_MAX_LENGTH }
   validate :ensure_valid_max_assignment_limit
+  validate :validate_csat_config, if: :will_save_change_to_csat_config?
 
   belongs_to :account
   belongs_to :portal, optional: true
@@ -147,6 +148,22 @@ class Inbox < ApplicationRecord
     channel_type == 'Channel::Whatsapp'
   end
 
+  def in_chat_csat_available?
+    account_id.to_s == ENV.fetch('OCA_BOT_ACCOUNT_ID', '') && (whatsapp? || web_widget?)
+  end
+
+  def in_chat_csat_enabled?
+    in_chat_csat_available? && csat_config['mode'] == 'in_chat' && csat_config['in_chat_enabled'] == true
+  end
+
+  def link_csat_enabled?
+    csat_survey_enabled? && csat_config['mode'] != 'in_chat'
+  end
+
+  def csat_wait_minutes
+    csat_config.fetch('wait_minutes', 5).to_i
+  end
+
   def assignable_agents
     (account.users.where(id: members.select(:user_id)) + account.administrators).uniq
   end
@@ -187,6 +204,16 @@ class Inbox < ApplicationRecord
   end
 
   private
+
+  def validate_csat_config
+    mode = csat_config['mode']
+    return if [nil, 'link'].include?(mode)
+
+    errors.add(:csat_config, :invalid) unless mode == 'in_chat' && in_chat_csat_available?
+    minutes = csat_config.fetch('wait_minutes', 5)
+    errors.add(:csat_config, :invalid) unless minutes.to_s.match?(/\A[0-9]+\z/) && minutes.to_i.between?(1, 1440)
+    errors.add(:csat_config, :too_long, count: 300) if csat_config['in_chat_question'].to_s.length > 300
+  end
 
   def default_name_for_blank_name
     email? ? display_name_from_email : ''

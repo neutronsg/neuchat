@@ -5,17 +5,18 @@ RSpec.describe Conversations::BotCsat, type: :request do
 
   let(:account) { create(:account) }
   let(:channel) { create(:channel_widget, account: account) }
-  let(:inbox) { create(:inbox, account: account, channel: channel) }
+  let(:inbox) do
+    create(:inbox, account: account, channel: channel, csat_survey_enabled: false,
+                   csat_config: { mode: 'in_chat', in_chat_enabled: true, wait_minutes: 2 })
+  end
   let(:bot) { create(:agent_bot, account: account, bot_config: { idle_auto_resolve_enabled: true, idle_auto_resolve_after: 10 }) }
   let(:binding) { create(:agent_bot_inbox, inbox: inbox, agent_bot: bot) }
   let(:conversation) { create(:conversation, account: account, inbox: inbox, status: :pending) }
 
   before do
-    binding
     allow(ENV).to receive(:fetch).and_call_original
     allow(ENV).to receive(:fetch).with('OCA_BOT_ACCOUNT_ID', '').and_return(account.id.to_s)
-    allow(ENV).to receive(:fetch).with('OCA_BOT_CSAT_INBOX_IDS', '').and_return(inbox.id.to_s)
-    allow(ENV).to receive(:fetch).with('OCA_BOT_CSAT_WAIT_MINUTES', '5').and_return('2')
+    binding
   end
 
   def incoming(text)
@@ -127,6 +128,19 @@ RSpec.describe Conversations::BotCsat, type: :request do
     expect(described_class.new(conversation).finish_from_bot(bot, trigger.id)).to eq(:cancelled)
     expect(conversation.reload).to be_pending
     expect(prompts.count).to eq(0)
+  end
+
+  it 'uses the inbox question and accepts a reply to an outstanding prompt after disabling CSAT' do
+    inbox.update!(csat_config: inbox.csat_config.merge('in_chat_question' => 'Please rate this chat from 1 to 5.'))
+    start_rating
+    expect(prompts.first.content).to eq('Please rate this chat from 1 to 5.')
+
+    inbox.update!(csat_config: inbox.csat_config.merge('in_chat_enabled' => false))
+    expect(described_class.new(conversation.reload)).not_to be_enabled
+
+    incoming('5')
+    expect(conversation.reload).to be_resolved
+    expect(conversation.csat_survey_response.rating).to eq(5)
   end
 
   it 'honours human takeover and does not retain a pending deadline' do

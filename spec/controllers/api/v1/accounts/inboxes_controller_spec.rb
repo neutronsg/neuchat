@@ -787,6 +787,46 @@ RSpec.describe 'Inboxes API', type: :request do
         expect(response).to have_http_status(:success)
       end
 
+      context 'with in-chat CSAT available' do
+        let(:path) { "/api/v1/accounts/#{account.id}/inboxes/#{inbox.id}" }
+        let(:headers) { admin.create_new_auth_token }
+
+        before do
+          allow(ENV).to receive(:fetch).and_call_original
+          allow(ENV).to receive(:fetch).with('OCA_BOT_ACCOUNT_ID', '').and_return(account.id.to_s)
+          inbox.update!(csat_survey_enabled: true, csat_config: csat_config)
+        end
+
+        it 'switches modes and disables CSAT without losing link settings' do
+          settings = { mode: 'in_chat', in_chat_enabled: true, wait_minutes: 8, in_chat_question: 'Please rate the chat from 1 to 5.' }
+          patch path, params: { csat_survey_enabled: true, csat_config: settings }, headers: headers, as: :json
+          expect(response).to have_http_status(:success)
+          expect(response.parsed_body).to include('in_chat_csat_available' => true, 'csat_survey_enabled' => false)
+          expect(response.parsed_body['csat_config']).to include(settings.stringify_keys)
+          expect(inbox.reload).to be_in_chat_csat_enabled
+        end
+
+        it 'disables in-chat CSAT and restores the link settings when switching back' do
+          inbox.update!(csat_survey_enabled: false, csat_config: csat_config.merge(mode: 'in_chat', in_chat_enabled: true))
+
+          patch path, params: { csat_config: { in_chat_enabled: false } }, headers: headers, as: :json
+          expect(response).to have_http_status(:success)
+          expect(inbox.reload).not_to be_in_chat_csat_enabled
+          expect(inbox).not_to be_link_csat_enabled
+
+          patch path, params: { csat_survey_enabled: true, csat_config: { mode: 'link' } }, headers: headers, as: :json
+          expect(response).to have_http_status(:success)
+          expect(inbox.reload).to be_link_csat_enabled
+          expect(inbox.csat_config).to include(csat_config)
+        end
+
+        it 'rejects a fractional wait without changing the link setting' do
+          patch path, params: { csat_config: { mode: 'in_chat', in_chat_enabled: true, wait_minutes: 2.5 } }, headers: headers, as: :json
+          expect(response).to have_http_status(:unprocessable_entity)
+          expect(inbox.reload).to be_link_csat_enabled
+        end
+      end
+
       context 'when CSAT is configured' do
         before do
           patch "/api/v1/accounts/#{account.id}/inboxes/#{inbox.id}",

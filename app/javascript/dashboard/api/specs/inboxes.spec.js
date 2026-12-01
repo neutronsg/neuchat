@@ -14,7 +14,7 @@ describe('#InboxesAPI', () => {
     expect(inboxesAPI).toHaveProperty('setAgentBot');
   });
 
-  describe('image settings cache compatibility', () => {
+  describe('inbox settings cache compatibility', () => {
     beforeEach(() => {
       vi.spyOn(inboxesAPI.dataManager, 'initDb').mockResolvedValue();
       vi.spyOn(inboxesAPI.dataManager, 'getCacheKey').mockResolvedValue(
@@ -26,17 +26,34 @@ describe('#InboxesAPI', () => {
 
     it('invalidates cached WhatsApp records without the new settings', async () => {
       vi.spyOn(inboxesAPI.dataManager, 'get').mockResolvedValue([
-        { id: 2, channel_type: 'Channel::Whatsapp' },
+        {
+          id: 2,
+          channel_type: 'Channel::Whatsapp',
+          in_chat_csat_available: true,
+        },
       ]);
       expect(await inboxesAPI.validateCacheKey('same-key')).toBe(false);
     });
 
-    it('accepts current image settings and other channel types', async () => {
+    it('invalidates cached Widget records without the CSAT capability', async () => {
       vi.spyOn(inboxesAPI.dataManager, 'get').mockResolvedValue([
         { id: 1, channel_type: 'Channel::WebWidget' },
+      ]);
+      expect(await inboxesAPI.validateCacheKey('same-key')).toBe(false);
+    });
+
+    it('accepts current WhatsApp and Widget settings and other channels', async () => {
+      vi.spyOn(inboxesAPI.dataManager, 'get').mockResolvedValue([
+        {
+          id: 1,
+          channel_type: 'Channel::WebWidget',
+          in_chat_csat_available: false,
+        },
+        { id: 3, channel_type: 'Channel::Email' },
         {
           id: 2,
           channel_type: 'Channel::Whatsapp',
+          in_chat_csat_available: true,
           image_messages_enabled: false,
           image_unavailable_message: 'Please send text.',
           default_image_unavailable_message: 'Please send text.',

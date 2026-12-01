@@ -42,8 +42,11 @@ class Api::V1::Accounts::InboxesController < Api::V1::Accounts::BaseController
   end
 
   def update
-    inbox_params = permitted_params.except(:channel, :csat_config)
-    inbox_params[:csat_config] = format_csat_config(permitted_params[:csat_config]) if permitted_params[:csat_config].present?
+    inbox_params = permitted_params.except(:channel, :csat_config).to_h
+    csat_config = permitted_params[:csat_config]
+    inbox_params[:csat_config] = format_csat_config(csat_config) if csat_config.present?
+    config = inbox_params[:csat_config] || @inbox.csat_config
+    inbox_params[:csat_survey_enabled] = false if config['mode'] == 'in_chat'
     @inbox.update!(inbox_params)
     update_inbox_working_hours
     update_channel if channel_update_required?
@@ -137,21 +140,21 @@ class Api::V1::Accounts::InboxesController < Api::V1::Accounts::BaseController
   end
 
   def format_csat_config(config)
-    {
-      display_type: config['display_type'] || 'emoji',
-      message: config['message'] || '',
-      survey_rules: {
-        operator: config.dig('survey_rules', 'operator') || 'contains',
-        values: config.dig('survey_rules', 'values') || []
-      }
-    }
+    settings = @inbox.csat_config.deep_merge(config.to_h)
+    settings['display_type'] ||= 'emoji'
+    settings['message'] ||= ''
+    settings['survey_rules'] = { 'operator' => 'contains', 'values' => [] }.merge(settings['survey_rules'] || {})
+    settings['in_chat_enabled'] = ActiveModel::Type::Boolean.new.cast(settings['in_chat_enabled']) if settings.key?('in_chat_enabled')
+    settings['in_chat_question'] = settings['in_chat_question'].to_s.strip if settings.key?('in_chat_question')
+    settings
   end
 
   def inbox_attributes
     [:name, :avatar, :greeting_enabled, :greeting_message, :enable_email_collect, :csat_survey_enabled,
      :enable_auto_assignment, :working_hours_enabled, :out_of_office_message, :timezone, :allow_messages_after_resolved,
      :lock_to_single_conversation, :portal_id, :sender_name_type, :business_name,
-     { csat_config: [:display_type, :message, { survey_rules: [:operator, { values: [] }] }] }]
+     { csat_config: [:display_type, :message, :mode, :in_chat_enabled, :wait_minutes, :in_chat_question,
+                     { survey_rules: [:operator, { values: [] }] }] }]
   end
 
   def permitted_params(channel_attributes = [])

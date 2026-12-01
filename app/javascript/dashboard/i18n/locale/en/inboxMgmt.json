@@ -695,6 +695,20 @@
     "CSAT": {
       "TITLE": "Enable CSAT",
       "SUBTITLE": "Automatically trigger CSAT surveys at the end of conversations to understand how customers feel about their support experience. Track satisfaction trends and identify areas for improvement over time.",
+      "MODE": {
+        "LABEL": "Survey mode",
+        "FORM": "Survey form",
+        "IN_CHAT": "Reply in chat",
+        "AFTER_CLOSING": "After closing",
+        "BEFORE_BOT_CLOSES": "Before the bot closes"
+      },
+      "IN_CHAT": {
+        "QUESTION": "Rating question",
+        "QUESTION_HELP": "Tell customers to reply with a number from 1 to 5. Leave blank to use the default question.",
+        "WAIT_MINUTES": "Wait time (minutes)",
+        "WAIT_HELP": "Enter 1 to 1,440 minutes.",
+        "NOTE": "Requires an active bot on this inbox. Conversations closed by an agent do not send a survey in this mode."
+      },
       "DISPLAY_TYPE": {
         "LABEL": "Display type"
       },

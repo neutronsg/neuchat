@@ -372,5 +372,5 @@ en:
       %{format_messages}
 
   whatsapp:
-    image_messages_disabled: "Thank you for your message. Please note that image upload responses are currently unavailable. Kindly describe the issue in text, and I will assist you accordingly."
+    image_messages_disabled: "Thank you for your message. Image uploads are currently unavailable, so I cannot read the image or any text sent together with it. Please send your question again in text only, or describe the issue in words, and I will assist you."
     image_idle_notice: "This conversation has ended due to inactivity. Send a text message to start a new chat."

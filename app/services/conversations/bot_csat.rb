@@ -32,10 +32,7 @@ class Conversations::BotCsat
   end
 
   def enabled?
-    account = ENV.fetch('OCA_BOT_ACCOUNT_ID', '')
-    ids = ENV.fetch('OCA_BOT_CSAT_INBOX_IDS', '').split(',').map(&:strip)
-    inbox = @conversation.inbox
-    account == @conversation.account_id.to_s && ids.include?(inbox.id.to_s) && (inbox.whatsapp? || inbox.web_widget?)
+    @conversation.inbox.in_chat_csat_enabled?
   end
 
   def on_message(message, human_response:)
@@ -132,14 +129,20 @@ class Conversations::BotCsat
   def send_prompt(bot, kind)
     @conversation.messages.create!(
       account_id: @conversation.account_id, inbox_id: @conversation.inbox_id, sender: bot,
-      message_type: :outgoing, content: I18n.t("conversations.bot_csat.#{kind}", locale: :en),
+      message_type: :outgoing, content: prompt_text(kind),
       content_attributes: { bot_csat: kind.to_s }
     )
   end
 
+  def prompt_text(kind)
+    default_text = I18n.t("conversations.bot_csat.#{kind}", locale: :en)
+    return default_text unless kind == :question
+
+    @conversation.inbox.csat_config['in_chat_question'].presence || default_text
+  end
+
   def deadline
-    minutes = Integer(ENV.fetch('OCA_BOT_CSAT_WAIT_MINUTES', '5'), exception: false)
-    Time.current + (minutes&.between?(1, 1440) ? minutes : 5).minutes
+    Time.current + @conversation.inbox.csat_wait_minutes.minutes
   end
 
   def clear

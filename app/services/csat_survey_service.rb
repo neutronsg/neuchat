@@ -24,7 +24,7 @@ class CsatSurveyService
   end
 
   def csat_enabled?
-    inbox.csat_survey_enabled?
+    inbox.link_csat_enabled?
   end
 
   def csat_already_sent?

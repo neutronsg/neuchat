@@ -63,6 +63,16 @@ describe CsatSurveyService do
         expect(Conversations::ActivityMessageJob).not_to have_received(:perform_later)
       end
 
+      it 'does not send a link after an agent resolves a conversation in an in-chat inbox' do
+        allow(ENV).to receive(:fetch).and_call_original
+        allow(ENV).to receive(:fetch).with('OCA_BOT_ACCOUNT_ID', '').and_return(account.id.to_s)
+        inbox.update!(csat_config: { mode: 'in_chat', in_chat_enabled: true })
+
+        service.perform
+
+        expect(MessageTemplates::Template::CsatSurvey).not_to have_received(:new)
+      end
+
       it 'does nothing when CSAT already sent' do
         create(:message, conversation: conversation, content_type: :input_csat)
 
