@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 
 import MessageMeta from '../MessageMeta.vue';
+import MessageSafetyDiagnostic from '../MessageSafetyDiagnostic.vue';
 
 import { emitter } from 'shared/helpers/mitt';
 import { useMessageContext } from '../provider.js';
@@ -10,8 +11,18 @@ import { useI18n } from 'vue-i18n';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { MESSAGE_VARIANTS, ORIENTATION } from '../constants';
 
-const { variant, orientation, inReplyTo, shouldGroupWithNext } =
-  useMessageContext();
+const {
+  id,
+  variant,
+  orientation,
+  inReplyTo,
+  shouldGroupWithNext,
+  safetyDiagnostic,
+  safetyExpanded,
+  relatedSafetyMessageId,
+  toggleSafety,
+  showRelatedSafety,
+} = useMessageContext();
 const { t } = useI18n();
 
 const varaintBaseMap = {
@@ -47,7 +58,11 @@ const flexOrientationClass = computed(() => {
 });
 
 const messageClass = computed(() => {
-  const classToApply = [varaintBaseMap[variant.value]];
+  const classToApply = [
+    safetyDiagnostic?.value?.status === 'blocked'
+      ? 'border border-s-4 border-n-amber-8 !bg-n-amber-3 text-n-slate-12'
+      : varaintBaseMap[variant.value],
+  ];
 
   if (variant.value !== MESSAGE_VARIANTS.ACTIVITY) {
     classToApply.push(orientationMap[orientation.value]);
@@ -100,7 +115,24 @@ const replyToPreview = computed(() => {
         {{ replyToPreview }}
       </span>
     </div>
-    <slot />
+    <MessageSafetyDiagnostic
+      v-if="safetyDiagnostic"
+      :id="id"
+      :diagnostic="safetyDiagnostic"
+      :expanded="safetyExpanded"
+      @toggle="toggleSafety"
+    >
+      <slot />
+    </MessageSafetyDiagnostic>
+    <slot v-else />
+    <button
+      v-if="relatedSafetyMessageId"
+      type="button"
+      class="ms-auto flex min-h-11 items-center px-2 text-xs font-medium text-n-slate-11 underline underline-offset-2"
+      @click="showRelatedSafety(relatedSafetyMessageId)"
+    >
+      {{ $t('CONVERSATION.SAFETY_DIAGNOSTICS.RELATED') }}
+    </button>
     <MessageMeta
       v-if="!shouldGroupWithNext && variant !== MESSAGE_VARIANTS.ACTIVITY"
       :class="[

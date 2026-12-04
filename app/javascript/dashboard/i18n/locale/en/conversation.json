@@ -1,5 +1,66 @@
 {
   "CONVERSATION": {
+    "SAFETY_DIAGNOSTICS": {
+      "SHOW": "View diagnostics",
+      "HIDE": "Hide diagnostics",
+      "RELATED": "View related safety check",
+      "MODEL": "Support model",
+      "REPLY": "Reply",
+      "MODE": "Protection mode",
+      "POLICY": "Policy version",
+      "MESSAGE_ID": "Trigger message",
+      "TIME": "Checked at",
+      "STATUS": {
+        "input_blocked": "User input blocked",
+        "output_blocked": "Bot output blocked",
+        "blocked": "Blocked",
+        "intervened": "Guardrail intervened",
+        "masked": "Content masked by guardrail",
+        "review_failed": "Safety check did not complete",
+        "observed": "Observed only",
+        "refused": "Bot declined for safety"
+      },
+      "SOURCE": {
+        "aws": "AWS Guardrails",
+        "custom": "Custom Guard",
+        "bot": "Support model"
+      },
+      "STAGE": {
+        "input": "Input",
+        "output": "Output",
+        "unknown": "Stage unknown"
+      },
+      "REASON": {
+        "business_scope": "Classified as outside support scope",
+        "prompt_attack": "Possible prompt attack",
+        "protected_information": "Protected information",
+        "violence": "Violence",
+        "sexual": "Sexual content",
+        "hate": "Hateful content",
+        "harassment": "Harassment",
+        "misconduct": "Misconduct",
+        "uncertain": "Reason unavailable"
+      },
+      "MODEL_STATE": {
+        "true": "Request sent",
+        "false": "Not called",
+        "unknown": "Unknown"
+      },
+      "REPLY_STATE": {
+        "accepted": "Accepted by NeuChat",
+        "failed": "Sending failed",
+        "unknown": "No reply status recorded"
+      },
+      "MODES": {
+        "aws": "AWS Guardrails",
+        "aws_shadow": "AWS Guardrails with observation",
+        "aws_custom": "AWS Guardrails and Custom Guard",
+        "custom": "Custom Guard",
+        "hybrid": "Hybrid",
+        "hybrid_shadow": "Hybrid with observation",
+        "dual": "Dual enforcement"
+      }
+    },
     "SELECT_A_CONVERSATION": "Please select a conversation from left pane",
     "CSAT_REPLY_MESSAGE": "Please rate the conversation",
     "404": "Sorry, we cannot find the conversation. Please try again",

@@ -10,6 +10,12 @@ class ConversationApi extends ApiClient {
     return axios.get(`${this.url}/${conversationID}/labels`);
   }
 
+  getSafetyDiagnostics(conversationID, ids) {
+    return axios.get(`${this.url}/${conversationID}/safety_diagnostics`, {
+      params: { message_ids: ids.join(',') },
+    });
+  }
+
   updateLabels(conversationID, labels) {
     return axios.post(`${this.url}/${conversationID}/labels`, { labels });
   }

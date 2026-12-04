@@ -4,6 +4,8 @@ import { ref, provide } from 'vue';
 import { useConfig } from 'dashboard/composables/useConfig';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import { useAI } from 'dashboard/composables/useAI';
+import { useAdmin } from 'dashboard/composables/useAdmin';
+import { useOcaReports } from 'dashboard/composables/useOcaReports';
 
 // components
 import ReplyBox from './ReplyBox.vue';
@@ -49,6 +51,8 @@ export default {
     const isPopOutReplyBox = ref(false);
     const conversationPanelRef = ref(null);
     const { isEnterprise } = useConfig();
+    const { isAdmin } = useAdmin();
+    const ocaReportsEnabled = useOcaReports();
 
     const keyboardEvents = {
       Escape: {
@@ -77,6 +81,8 @@ export default {
       fetchIntegrationsIfRequired,
       fetchLabelSuggestions,
       conversationPanelRef,
+      isAdmin,
+      ocaReportsEnabled,
     };
   },
   data() {
@@ -465,6 +471,11 @@ export default {
       :is-an-email-channel="isAnEmailChannel"
       :inbox-supports-reply-to="inboxSupportsReplyTo"
       :messages="getMessages"
+      :safety-conversation-key="
+        isAdmin && ocaReportsEnabled
+          ? `${currentAccountId}:${currentChat.id}`
+          : ''
+      "
     >
       <template #beforeAll>
         <transition name="slide-up">

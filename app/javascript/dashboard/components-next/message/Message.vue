@@ -128,7 +128,11 @@ const props = defineProps({
   senderId: { type: Number, default: null },
   senderType: { type: String, default: null },
   sourceId: { type: String, default: '' }, // eslint-disable-line vue/no-unused-properties
+  safetyDiagnostic: { type: Object, default: null },
+  relatedSafetyMessageId: { type: Number, default: null },
+  safetyExpanded: { type: Boolean, default: false }, // eslint-disable-line vue/no-unused-properties
 });
+const emit = defineEmits(['toggleSafety', 'showRelatedSafety']);
 
 const contextMenuPosition = ref({});
 const showBackgroundHighlight = ref(false);
@@ -253,6 +257,7 @@ const gridTemplate = computed(() => {
 
 const shouldGroupWithNext = computed(() => {
   if (props.status === MESSAGE_STATUS.FAILED) return false;
+  if (props.safetyDiagnostic || props.relatedSafetyMessageId) return false;
 
   return props.groupWithNext;
 });
@@ -461,6 +466,8 @@ provideMessageContext({
   orientation,
   isBotOrAgentMessage,
   shouldGroupWithNext,
+  toggleSafety: () => emit('toggleSafety'),
+  showRelatedSafety: id => emit('showRelatedSafety', id),
 });
 </script>
 

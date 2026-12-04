@@ -1,8 +1,9 @@
 <script setup>
-import { defineProps, computed } from 'vue';
+import { defineProps, computed, nextTick, ref, watch } from 'vue';
 import Message from './Message.vue';
 import { MESSAGE_TYPES } from './constants.js';
 import { useCamelCase } from 'dashboard/composables/useTransformKeys';
+import { useMessageSafetyDiagnostics } from './useMessageSafetyDiagnostics';
 
 /**
  * Props definition for the component
@@ -35,11 +36,34 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+  safetyConversationKey: { type: String, default: '' },
 });
 
 const allMessages = computed(() => {
   return useCamelCase(props.messages, { deep: true });
 });
+const safetyConversationKey = computed(() => props.safetyConversationKey);
+const safetyPlacements = useMessageSafetyDiagnostics(
+  safetyConversationKey,
+  allMessages
+);
+const expandedSafetyMessage = ref(null);
+
+watch(safetyConversationKey, () => {
+  expandedSafetyMessage.value = null;
+});
+
+const toggleSafety = id => {
+  expandedSafetyMessage.value = expandedSafetyMessage.value === id ? null : id;
+};
+
+const showRelatedSafety = async id => {
+  expandedSafetyMessage.value = id;
+  await nextTick();
+  const button = document.getElementById(`message-safety-toggle-${id}`);
+  button?.scrollIntoView({ block: 'nearest' });
+  button?.focus({ preventScroll: true });
+};
 
 /**
  * Determines if a message should be grouped with the next message
@@ -112,7 +136,12 @@ const getInReplyToMessage = parentMessage => {
         :group-with-next="shouldGroupWithNext(index, allMessages)"
         :inbox-supports-reply-to="inboxSupportsReplyTo"
         :current-user-id="currentUserId"
+        :safety-diagnostic="safetyPlacements.get(message.id)?.diagnostic"
+        :related-safety-message-id="safetyPlacements.get(message.id)?.target"
+        :safety-expanded="expandedSafetyMessage === message.id"
         data-clarity-mask="True"
+        @toggle-safety="toggleSafety(message.id)"
+        @show-related-safety="showRelatedSafety"
       />
     </template>
     <slot name="after" />

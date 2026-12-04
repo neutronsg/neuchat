@@ -1,13 +1,15 @@
 require 'net/http'
 
 class BotSafetyClient
+  PATHS = %w[/internal/safety/capabilities /internal/reports/safety /internal/safety/message-diagnostics].freeze
+
   def self.enabled?(account_id)
     account_id.present? && account_id.to_s == ENV.fetch('OCA_BOT_ACCOUNT_ID', '')
   end
 
   def self.fetch(account_id, path, params = {})
     raise ArgumentError, 'Safety account unavailable' unless enabled?(account_id)
-    raise ArgumentError, 'Invalid safety operation' unless %w[/internal/safety/capabilities /internal/reports/safety].include?(path)
+    raise ArgumentError, 'Invalid safety operation' unless PATHS.include?(path)
 
     uri = endpoint(account_id, path, params)
     request = Net::HTTP::Get.new(uri)
