@@ -26,14 +26,25 @@ class Whatsapp::IncomingMessageBaseService
     # Multiple webhook event can be received against the same message due to misconfigurations in the Meta
     # business manager account. While we have not found the core reason yet, the following line ensure that
     # there are no duplicate messages created.
-    return if find_message_by_source_id(@processed_params[:messages].first[:id]) || message_under_process?
+    with_sender_lock do
+      next if find_message_by_source_id(@processed_params[:messages].first[:id]) || message_under_process?
 
+      persist_incoming_message
+    end
+  end
+
+  def with_sender_lock
+    yield
+  end
+
+  def persist_incoming_message
     cache_message_source_id_in_redis
     set_contact
     return unless @contact
 
     set_conversation
     create_messages
+  ensure
     clear_message_source_id_from_redis
   end
 

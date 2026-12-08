@@ -17,7 +17,7 @@ class Whatsapp::Providers::WhatsappCloudService < Whatsapp::Providers::BaseServi
       headers: api_headers,
       body: {
         messaging_product: 'whatsapp',
-        to: phone_number,
+        **recipient_params(phone_number),
         template: template_body_parameters(template_info),
         type: 'template'
       }.to_json
@@ -81,7 +81,7 @@ class Whatsapp::Providers::WhatsappCloudService < Whatsapp::Providers::BaseServi
       body: {
         messaging_product: 'whatsapp',
         context: whatsapp_reply_context(message),
-        to: phone_number,
+        **recipient_params(phone_number),
         text: { body: message.outgoing_content },
         type: 'text'
       }.to_json
@@ -104,7 +104,7 @@ class Whatsapp::Providers::WhatsappCloudService < Whatsapp::Providers::BaseServi
       body: {
         :messaging_product => 'whatsapp',
         :context => whatsapp_reply_context(message),
-        'to' => phone_number,
+        **recipient_params(phone_number),
         'type' => type,
         type.to_s => type_content
       }.to_json
@@ -149,12 +149,20 @@ class Whatsapp::Providers::WhatsappCloudService < Whatsapp::Providers::BaseServi
       headers: api_headers,
       body: {
         messaging_product: 'whatsapp',
-        to: phone_number,
+        **recipient_params(phone_number),
         interactive: payload,
         type: 'interactive'
       }.to_json
     )
 
     process_response(response)
+  end
+
+  private
+
+  def recipient_params(identifier)
+    return { to: identifier } unless RegexHelper::WHATSAPP_BSUID_REGEX.match?(identifier.to_s)
+
+    { recipient_type: 'individual', recipient: identifier }
   end
 end
