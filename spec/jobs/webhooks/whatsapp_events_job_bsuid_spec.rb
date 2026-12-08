@@ -22,6 +22,31 @@ describe Webhooks::WhatsappEventsJob do
     Webhooks::WhatsappEventsJob.new.perform(payload.with_indifferent_access)
   end
 
+  it 'keeps a Meta number change out of customer conversations and media processing' do
+    media = stub_request(:get, channel.media_url(nil)).to_return(status: 400, body: '{}')
+    system_message = {
+      id: 'wamid.number-change', type: 'system', from: phone,
+      system: { type: 'user_changed_number', wa_id: '6581234567', user_id: bsuid, previous_user_id: 'SG.old123' }
+    }
+
+    expect { process_event(messages: [system_message]) }.not_to(change { inbox.contact_inboxes.count })
+    expect(inbox.conversations).to be_empty
+    expect(inbox.messages).to be_empty
+    expect(media).not_to have_been_requested
+  end
+
+  it 'keeps a BSUID rotation out of an existing conversation' do
+    incoming = receive('wamid.initial', user_id: bsuid)
+    system_message = {
+      id: 'wamid.bsuid-change', type: 'system',
+      system: { type: 'user_changed_user_id', user_id: 'SG.new123', previous_user_id: bsuid }
+    }
+
+    expect { process_event(messages: [system_message]) }.not_to(change { inbox.messages.count })
+    expect(inbox.conversations).to contain_exactly(incoming.conversation)
+    expect(inbox.contact_inboxes.pluck(:source_id)).to contain_exactly(bsuid)
+  end
+
   it 'receives a message without a phone number and sends a reply using the BSUID' do
     incoming = receive('wamid.inbound', user_id: bsuid)
     conversation = incoming.conversation

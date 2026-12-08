@@ -8,6 +8,11 @@ class Whatsapp::IncomingMessageWhatsappCloudService < Whatsapp::IncomingMessageB
     @processed_params ||= params[:entry].try(:first).try(:[], 'changes').try(:first).try(:[], 'value')
   end
 
+  def unprocessable_message_type?(type)
+    # Keep Meta identity-change notifications outside the customer message pipeline.
+    type == 'system' || super
+  end
+
   def with_sender_lock(&)
     incoming_identity.with_lock(&)
   end
